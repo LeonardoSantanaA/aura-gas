@@ -4,12 +4,35 @@
 #include "AbilitySystem/AuraAttributeSet.h"
 
 #include "AbilitySystemBlueprintLibrary.h"
+#include "AuraGameplayTags.h"
 #include "GameFramework/Character.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
 
+#define MAP_TAG_TO_ATTRIBUTE(Tag, AttributeName) \
+	TagsToAttributes.Add(Tag, Get##AttributeName##Attribute())
+
 UAuraAttributeSet::UAuraAttributeSet()
 {
+	// Primary Attributes
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Primary::Strength, Strength);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Primary::Intelligence, Intelligence);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Primary::Resilience, Resilience);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Primary::Vigor, Vigor);
+
+	// Secondary Attributes
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::Armor, Armor);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::ArmorPenetration, ArmorPenetration);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::BlockChance, BlockChance);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::CriticalHitChance, CriticalHitChance);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::CriticalHitResistance, CriticalHitResistance);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::CriticalHitDamage, CriticalHitDamage);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::HealthRegeneration, HealthRegeneration);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::ManaRegeneration, ManaRegeneration);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::MaxHealth, MaxHealth);
+	MAP_TAG_TO_ATTRIBUTE(AuraTags::Attributes::Secondary::MaxMana, MaxMana);
+
+#undef MAP_TAG_TO_ATTRIBUTE
 }
 
 void UAuraAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -150,40 +173,40 @@ void UAuraAttributeSet::OnRep_MaxMana(const FGameplayAttributeData& OldMaxMana) 
 
 void UAuraAttributeSet::OnRep_Armor(const FGameplayAttributeData& OldArmor) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldArmor);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, Armor, OldArmor);
 }
 
 void UAuraAttributeSet::OnRep_ArmorPenetration(const FGameplayAttributeData& OldArmorPenetration) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldArmorPenetration);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, ArmorPenetration, OldArmorPenetration);
 }
 
 void UAuraAttributeSet::OnRep_BlockChance(const FGameplayAttributeData& OldBlockChance) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldBlockChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, BlockChance, OldBlockChance);
 }
 
 void UAuraAttributeSet::OnRep_CriticalHitChance(const FGameplayAttributeData& OldCriticalHitChance) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldCriticalHitChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, CriticalHitChance, OldCriticalHitChance);
 }
 
 void UAuraAttributeSet::OnRep_CriticalHitDamage(const FGameplayAttributeData& OldCriticalHitDamage) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldCriticalHitDamage);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, CriticalHitDamage, OldCriticalHitDamage);
 }
 
 void UAuraAttributeSet::OnRep_CriticalHitResistance(const FGameplayAttributeData& OldCriticalHitResistance) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldCriticalHitResistance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, CriticalHitResistance, OldCriticalHitResistance);
 }
 
 void UAuraAttributeSet::OnRep_HealthRegeneration(const FGameplayAttributeData& OldHealthRegeneration) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldHealthRegeneration);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, HealthRegeneration, OldHealthRegeneration);
 }
 
 void UAuraAttributeSet::OnRep_ManaRegeneration(const FGameplayAttributeData& OldManaRegeneration) const
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, MaxHealth, OldManaRegeneration);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UAuraAttributeSet, ManaRegeneration, OldManaRegeneration);
 }

@@ -51,7 +51,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetWidgetControllerParams(const FWidgetControllerParams& Params);
 
+	UFUNCTION(BlueprintCallable)
 	virtual void BroadcastInitialValues();
+	UFUNCTION(BlueprintCallable)
 	virtual void BindCallbacksToDependencies();
 
 protected:

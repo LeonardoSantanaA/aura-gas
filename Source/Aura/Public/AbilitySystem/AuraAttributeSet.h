@@ -62,6 +62,8 @@ public:
 	virtual void PreAttributeBaseChange(const FGameplayAttribute& Attribute, float& NewValue) const override;
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 
+	FORCEINLINE const TMap<FGameplayTag, FGameplayAttribute> GetTagsToAttributes() const { return TagsToAttributes; }
+
 	/*
 	 * Vital Attributes
 	 */
@@ -186,4 +188,6 @@ public:
 private:
 	void ClampAttribute(const FGameplayAttribute& Attribute, float& NewValue) const;
 	void SetEffectProperties(const FGameplayEffectModCallbackData& Data, FEffectProperties& Props) const;
+
+	TMap<FGameplayTag, FGameplayAttribute> TagsToAttributes;
 };
