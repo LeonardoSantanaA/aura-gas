@@ -40,4 +40,14 @@ namespace AuraTags
 			UE_DEFINE_GAMEPLAY_TAG_COMMENT(ManaRegeneration, "AuraTags.Attributes.Secondary.ManaRegeneration", "Amount of Mana regenerated every 1 second");
 		}
 	}
+
+	namespace InputTag
+	{
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(LMB, "AuraTags.InputTag.LMB", "Input Tag for Left Mouse Button");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(RMB, "AuraTags.InputTag.RMB", "Input Tag for Right Mouse Button");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(NUM_1, "AuraTags.InputTag.NUM_1", "Input Tag for 1 key");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(NUM_2, "AuraTags.InputTag.NUM_2", "Input Tag for 2 key");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(NUM_3, "AuraTags.InputTag.NUM_3", "Input Tag for 3 key");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(NUM_4, "AuraTags.InputTag.NUM_4", "Input Tag for 4 key");
+	}
 }
