@@ -13,6 +13,7 @@ class UInputMappingContext;
 class UInputAction;
 class IHighlightInterface;
 class UAuraAbilitySystemComponent;
+class USplineComponent;
 
 UCLASS()
 class AURA_API AAuraPlayerController : public APlayerController
@@ -39,6 +40,7 @@ private:
 	void CursorTrace();
 	TScriptInterface<IHighlightInterface> LastHighlightActor;
 	TScriptInterface<IHighlightInterface> ThisHighlightActor;
+	FHitResult CursorHit;
 
 	void AbilityInputTagPressed(FGameplayTag InputTag);
 	void AbilityInputTagReleased(FGameplayTag InputTag);
@@ -51,4 +53,28 @@ private:
 	TObjectPtr<UAuraAbilitySystemComponent> AuraAbilitySystemComponent;
 
 	UAuraAbilitySystemComponent* GetASC();
+
+	// cache the destination to move
+	FVector CachedDestination = FVector::ZeroVector;
+
+	// handle the time that the character is moving
+	float FollowTime = 0.f;
+
+	// threshold to be considered a pressed click instead held
+	float ShortPressThreshold = 0.5f;
+
+	// true if its moving automatically
+	bool bAutoRunning = false;
+
+	// acceptance radius for click to move
+	UPROPERTY(EditDefaultsOnly, Category = "Movement")
+	float AutoRunAcceptanceRadius = 50.f;
+
+	UPROPERTY(VisibleAnywhere, Category = "Movement")
+	TObjectPtr<USplineComponent> Spline;
+
+	// true if mouse is hitting some actor
+	bool bTargeting = false;
+
+	void AutoRun();
 };

@@ -4,9 +4,13 @@
 #include "Player/AuraPlayerController.h"
 
 #include "AbilitySystemBlueprintLibrary.h"
+#include "AuraGameplayTags.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameplayTagContainer.h"
+#include "NavigationPath.h"
+#include "NavigationSystem.h"
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
+#include "Components/SplineComponent.h"
 #include "Input/AuraInputComponent.h"
 #include "Interaction/HighlightInterface.h"
 
@@ -14,6 +18,8 @@
 AAuraPlayerController::AAuraPlayerController()
 {
 	bReplicates = true;
+
+	Spline = CreateDefaultSubobject<USplineComponent>("Spline");
 }
 
 void AAuraPlayerController::BeginPlay()
@@ -31,7 +37,6 @@ void AAuraPlayerController::BeginPlay()
 		Subsystem->AddMappingContext(AuraContext, 0);
 	}
 
-
 	bShowMouseCursor = true;
 	DefaultMouseCursor = EMouseCursor::Default;
 
@@ -46,6 +51,7 @@ void AAuraPlayerController::PlayerTick(float DeltaTime)
 	Super::PlayerTick(DeltaTime);
 
 	CursorTrace();
+	AutoRun();
 }
 
 void AAuraPlayerController::SetupInputComponent()
@@ -80,7 +86,6 @@ void AAuraPlayerController::Move(const FInputActionValue& InputActionValue)
 
 void AAuraPlayerController::CursorTrace()
 {
-	FHitResult CursorHit;
 	GetHitResultUnderCursor(ECC_Visibility, false, CursorHit);
 
 	if (!CursorHit.bBlockingHit) return;
@@ -91,74 +96,108 @@ void AAuraPlayerController::CursorTrace()
 	// update this highlight actor if actor from HitResult implements HighlightInterface (thanks to TScriptInterface verifying it automatically)
 	ThisHighlightActor = CursorHit.GetActor();
 
-	/**
-	 * Line trace from cursor. There are serveral scenarios:
-	 * A. LastHighlightActor is null && ThisHightlightActor is null
-	 *		- Do nothing
-	 * B. LastHighlightActor is null && ThisHightlightActor is valid
-	 *		- Highlight ThisHightlightActor
-	 * C. LastHighlightActor is valid && ThisHightlightActor is null
-	 *		- UnHighlight LastHighlightActor
-	 * D. Both actors are valid, but LastHighlightActor != ThisHightlightActor
-	 *		- UnHighlight LastHighlightActor, and Hightlight ThisHightlightActor
-	 * E. Both actors are valid, but are the same actor
-	 *		- Do nothing
-	 **/
-	if (LastHighlightActor == nullptr)
+	if (LastHighlightActor != ThisHighlightActor)
 	{
-		if (ThisHighlightActor != nullptr)
-		{
-			// Case B
-			ThisHighlightActor->HighlightActor();
-		}
-		else
-		{
-			// Case A - both are null,  do nothing
-		}
+		if (LastHighlightActor) LastHighlightActor->UnHighlightActor();
+
+		if (ThisHighlightActor) ThisHighlightActor->HighlightActor();
 	}
-	// LastHighlightActor is valid
-	else
+}
+
+void AAuraPlayerController::AutoRun()
+{
+	if (!bAutoRunning) return;
+
+	if (APawn* ControlledPawn = GetPawn())
 	{
-		if (ThisHighlightActor == nullptr)
+		const FVector LocationOnSpline = Spline->FindLocationClosestToWorldLocation(ControlledPawn->GetActorLocation(), ESplineCoordinateSpace::World);
+		const FVector Direction = Spline->FindDirectionClosestToWorldLocation(LocationOnSpline, ESplineCoordinateSpace::World);
+		ControlledPawn->AddMovementInput(Direction);
+
+		const float DistanceToDestination = (LocationOnSpline - CachedDestination).Length();
+		if (DistanceToDestination <= AutoRunAcceptanceRadius)
 		{
-			// Case C
-			LastHighlightActor->UnHighlightActor();
-		}
-		// Both Actors are valid 
-		else
-		{
-			if (LastHighlightActor != ThisHighlightActor)
-			{
-				// Case D
-				LastHighlightActor->UnHighlightActor();
-				ThisHighlightActor->HighlightActor();
-			}
-			else
-			{
-				// Case E - do nothing
-			}
+			bAutoRunning = false;
 		}
 	}
 }
 
 void AAuraPlayerController::AbilityInputTagPressed(FGameplayTag InputTag)
 {
-	if (!IsValid(GEngine)) return;
-	GEngine->AddOnScreenDebugMessage(1, 3.f, FColor::Red, *InputTag.ToString());
+	if (InputTag.MatchesTagExact(AuraTags::InputTag::RMB))
+	{
+		bTargeting = ThisHighlightActor ? true : false;
+		bAutoRunning = false;
+	}
 }
 
 void AAuraPlayerController::AbilityInputTagReleased(FGameplayTag InputTag)
 {
 	if (!GetASC()) return;
 
-	GetASC()->AbilityInputTagReleased(InputTag);
+	if (!InputTag.MatchesTagExact(AuraTags::InputTag::RMB))
+	{
+		GetASC()->AbilityInputTagReleased(InputTag);
+		return;
+	}
+
+
+	if (bTargeting)
+	{
+		GetASC()->AbilityInputTagReleased(InputTag);
+	}
+	else
+	{
+		const APawn* ControlledPawn = GetPawn();
+		if (FollowTime <= ShortPressThreshold && ControlledPawn)
+		{
+			if (UNavigationPath* NavPath = UNavigationSystemV1::FindPathToLocationSynchronously(this, ControlledPawn->GetActorLocation(), CachedDestination))
+			{
+				Spline->ClearSplinePoints();
+				for (const FVector& PointLoc : NavPath->PathPoints)
+				{
+					Spline->AddSplinePoint(PointLoc, ESplineCoordinateSpace::World);
+				}
+				CachedDestination = NavPath->PathPoints[NavPath->PathPoints.Num() - 1];
+				bAutoRunning = true;
+			}
+		}
+
+		FollowTime = 0.f;
+		bTargeting = false;
+	}
 }
 
 void AAuraPlayerController::AbilityInputTagHeld(FGameplayTag InputTag)
 {
 	if (!GetASC()) return;
 
-	GetASC()->AbilityInputTagHeld(InputTag);
+	if (!InputTag.MatchesTagExact(AuraTags::InputTag::RMB))
+	{
+		GetASC()->AbilityInputTagHeld(InputTag);
+		return;
+	}
+
+	if (bTargeting)
+	{
+		GetASC()->AbilityInputTagHeld(InputTag);
+	}
+	else
+	{
+		FollowTime += GetWorld()->GetDeltaSeconds();
+
+
+		if (CursorHit.bBlockingHit)
+		{
+			CachedDestination = CursorHit.ImpactPoint;
+		}
+
+		if (APawn* ControlledPawn = GetPawn())
+		{
+			const FVector WorldDirection = (CachedDestination - ControlledPawn->GetActorLocation()).GetSafeNormal();
+			ControlledPawn->AddMovementInput(WorldDirection);
+		}
+	}
 }
 
 UAuraAbilitySystemComponent* AAuraPlayerController::GetASC()
